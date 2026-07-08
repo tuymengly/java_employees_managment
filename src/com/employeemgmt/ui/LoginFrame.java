@@ -39,7 +39,6 @@ public class LoginFrame extends JFrame {
         JPanel root = new JPanel(new BorderLayout());
         root.add(createBrandPanel(), BorderLayout.WEST);
         root.add(createFormPanel(), BorderLayout.CENTER);
-        root.add(createImagePanel(), BorderLayout.EAST);
 
         add(root);
         LoginFrameEvents.attach(this);
@@ -62,10 +61,15 @@ public class LoginFrame extends JFrame {
                 g2.dispose();
             }
         };
-        brand.setLayout(new BoxLayout(brand, BoxLayout.Y_AXIS));
+        brand.setLayout(new BorderLayout());
         brand.setBackground(UITheme.SIDEBAR);
         brand.setPreferredSize(new Dimension(300, 0));
         brand.setBorder(new EmptyBorder(48, 36, 48, 36));
+
+        // Left side content (logo, tagline, description, version)
+        JPanel left = new JPanel();
+        left.setOpaque(false);
+        left.setLayout(new BoxLayout(left, BoxLayout.Y_AXIS));
 
         JLabel logo = new JLabel("EMS");
         logo.setFont(new Font("Segoe UI", Font.BOLD, 52));
@@ -89,13 +93,31 @@ public class LoginFrame extends JFrame {
         version.setForeground(new Color(100, 116, 139));
         version.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        brand.add(logo);
-        brand.add(Box.createVerticalStrut(8));
-        brand.add(tagline);
-        brand.add(Box.createVerticalStrut(28));
-        brand.add(description);
-        brand.add(Box.createVerticalGlue());
-        brand.add(version);
+        left.add(logo);
+        left.add(Box.createVerticalStrut(8));
+        left.add(tagline);
+        left.add(Box.createVerticalStrut(28));
+        left.add(description);
+        left.add(Box.createVerticalGlue());
+        left.add(version);
+
+        // Right-side image inside brand panel (to mimic background image on left)
+        JPanel imageHolder = new JPanel(new BorderLayout());
+        imageHolder.setOpaque(false);
+        imageHolder.setBorder(new EmptyBorder(0, 12, 0, 0));
+        try {
+            URL url = new URL("https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRpkV9dYcM-UwYRtjdn_J0JAywrXTDeu_jJ07EIDmv1lw&s=10");
+            ImageIcon icon = new ImageIcon(url);
+            Image img = icon.getImage().getScaledInstance(140, 140, Image.SCALE_SMOOTH);
+            JLabel imgLabel = new JLabel(new ImageIcon(img));
+            imgLabel.setHorizontalAlignment(SwingConstants.RIGHT);
+            imageHolder.add(imgLabel, BorderLayout.CENTER);
+        } catch (Exception ignored) {
+            // ignore image load failure
+        }
+
+        brand.add(left, BorderLayout.CENTER);
+        brand.add(imageHolder, BorderLayout.EAST);
 
         return brand;
     }
@@ -174,23 +196,6 @@ public class LoginFrame extends JFrame {
         return formWrapper;
     }
 
-    private JPanel createImagePanel() {
-        JPanel panel = new JPanel(new BorderLayout());
-        panel.setBackground(UITheme.BACKGROUND);
-        panel.setPreferredSize(new Dimension(260, 0));
-        panel.setBorder(new EmptyBorder(40, 16, 40, 48));
-        try {
-            URL url = new URL("https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRpkV9dYcM-UwYRtjdn_J0JAywrXTDeu_jJ07EIDmv1lw&s=10");
-            ImageIcon icon = new ImageIcon(url);
-            Image img = icon.getImage().getScaledInstance(220, 220, Image.SCALE_SMOOTH);
-            JLabel imgLabel = new JLabel(new ImageIcon(img));
-            imgLabel.setHorizontalAlignment(SwingConstants.CENTER);
-            panel.add(imgLabel, BorderLayout.CENTER);
-        } catch (Exception ignored) {
-            // If loading fails, show no image
-        }
-        return panel;
-    }
 
     private JPanel createFieldGroup(String label, JComponent field) {
         JPanel group = new JPanel();
