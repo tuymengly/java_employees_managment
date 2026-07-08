@@ -1,0 +1,65 @@
+Events summary for project: step-by-step
+Generated: 2026-07-08T09:29:00+07:00
+
+Overview
+All event-handling classes live under src/com/employeemgmt/ui/event. Each class exposes a single static attach(...) method that registers listeners on UI components. These listeners delegate UI actions to methods on the related UI panel/frame/dialog.
+
+1) AttendancePanelEvents
+ - attach(AttendancePanel): wires buttons and dateField.
+ - todayButton -> sets dateField to today and calls panel.loadAttendance().
+ - prevButton -> panel.shiftDate(-1).
+ - nextButton -> panel.shiftDate(1).
+ - loadButton and dateField action -> panel.loadAttendance().
+ - saveButton -> panel.saveAttendance().
+ - presentButton -> panel.markAllPresent().
+Purpose: navigate and persist daily attendance; quick-mark all present.
+
+2) DashboardFrameEvents
+ - attach(DashboardFrame): wires navigation and logout.
+ - dashboardNavButton -> frame.showDashboard().
+ - employeesNavButton -> frame.showEmployees().
+ - attendanceNavButton -> frame.showAttendance().
+ - logoutButton -> shows confirm dialog; on YES calls frame.performLogout().
+ - Mouse listeners on nav buttons -> change background to UITheme.SIDEBAR_HOVER on enter and revert on exit, unless button == frame.activeNavButton.
+Purpose: top-level navigation and logout confirmation + hover visuals.
+
+3) EmployeeDetailDialogEvents
+ - attach(EmployeeDetailDialog): wires closeButton.
+ - closeButton -> dialog.dispose().
+Purpose: close the detail dialog.
+
+4) EmployeeDialogEvents
+ - attach(EmployeeDialog): wires cancel and save.
+ - cancelButton -> dialog.dispose().
+ - saveButton -> dialog.saveEmployee().
+Purpose: add/edit employee dialog save/cancel behaviors.
+
+5) LoginFrameEvents
+ - attach(LoginFrame): wires login, password toggle, field listeners, and hover.
+ - togglePasswordButton -> frame.togglePasswordVisibility().
+ - loginButton + passwordField action -> frame.attemptLogin().
+ - username/password document listeners -> frame.clearError() on change (remove validation error markers).
+ - focus listeners on fields -> frame.setFieldBorder((JTextField)source, true/false) on gain/loss.
+ - loginButton mouse hover -> frame.setLoginButtonHovered(true/false).
+Purpose: handle login flow, UX behaviors for fields and button hover.
+
+6) EmployeePanelEvents
+ - attach(EmployeePanel): wires search, refresh, view, add, edit, delete, table interactions.
+ - searchButton + searchField action -> panel.loadEmployees(panel.searchField.getText().trim()).
+ - refreshButton -> clears searchField, resets searchByCombo, calls loadEmployees("") and panel.revalidatePanel().
+ - viewButton -> panel.viewEmployeeDetails().
+ - addButton -> panel.addEmployee().
+ - editButton -> panel.editEmployee().
+ - deleteButton -> panel.deleteEmployee().
+ - employeeTable mouse double-click (2 clicks) when a row selected -> panel.viewEmployeeDetails().
+Purpose: CRUD operations and table-driven navigation for employees.
+
+How these are wired at runtime
+ - Each UI class (e.g., LoginFrame, DashboardFrame, EmployeePanel, AttendancePanel and dialogs) calls its corresponding Events.attach(this) during construction/initialization (see src/* UI files). For instance, AttendancePanel calls AttendancePanelEvents.attach(this).
+ - Main starts the app: Bootstrap.initializeDatabase(); then SwingUtilities.invokeLater(AppNavigator::showLogin); the login UI is shown, which attaches LoginFrameEvents and leads to navigation where other components attach their event handlers when created.
+
+Notes for tracing behavior
+ - To see what a listener does, open the specific event class under src/com/employeemgmt/ui/event.
+ - To find where an attach(...) is invoked, search for "Events.attach(" in the UI classes (several UI files call their attach methods).
+
+End of summary.
