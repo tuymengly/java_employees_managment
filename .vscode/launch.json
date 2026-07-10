@@ -1,0 +1,29 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "Main",
+            "request": "launch",
+            "mainClass": "com.employeemgmt.Main",
+            "projectName": "employee-management_8942ec48"
+        },
+        {
+            "type": "java",
+            "name": "Employee Management System",
+            "request": "launch",
+            "mainClass": "com.employeemgmt.Main",
+            "projectName": "employee-management",
+            "classPaths": [
+                "${workspaceFolder}/bin",
+                "${workspaceFolder}/lib/mysql-connector-j.jar"
+            ]
+        },
+        {
+            "type": "java",
+            "name": "Current File",
+            "request": "launch",
+            "mainClass": "${file}"
+        }
+    ]
+}

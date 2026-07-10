@@ -1,0 +1,9 @@
+# Copy this file to other laptops as: config/database.properties
+# Replace db.host with your database laptop IP if it changes
+
+db.host=10.1.112.174
+db.port=3306
+db.name=employees_java_swing
+db.table=staff
+db.user=root
+db.password=

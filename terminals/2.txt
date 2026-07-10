@@ -1,0 +1,170 @@
+---
+pid: 13548
+cwd: "E:\employee-management"
+command: "python -c \"
+import os, re, glob
+from pathlib import Path
+from pypdf import PdfReader
+from docx import Document
+
+folder = Path(r'C:\\Users\\User\\Downloads\\Telegram Desktop')
+start = __import__('datetime').datetime(2026,7,1,16,19,0)
+end = __import__('datetime').datetime(2026,7,1,16,21,0)
+
+def extract_text(path):
+    ext = path.suffix.lower()
+    try:
+        if ext == '.pdf':
+            reader = PdfReader(str(path))
+            return '\\n'.join((p.extract_text() or '') for p in reader.pages)
+        if ext == '.docx':
+            doc = Document(str(path))
+            return '\\n'.join(p.text for p in doc.paragraphs)
+    except Exception as e:
+        return f'ERROR: {e}'
+    return ''
+
+def find_gender(text):
+    t = text.lower()
+    patterns = [
+        r'gender\\s*[:\\-]?\\s*(male|female|m|f)\\b',
+        r'sex\\s*[:\\-]?\\s*(male|female|m|f)\\b',
+        r'\\b(male|female)\\b',
+    ]
+    for p in patterns:
+        m = re.search(p, t, re.I)
+        if m:
+            g = m.group(1).lower()
+            if g in ('m', 'male'): return 'Male'
+            if g in ('f', 'female'): return 'Female'
+    return None
+
+def find_name(text):
+    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+    # explicit name fields
+    for ln in lines[:40]:
+        m = re.search(r'(?:full\\s*)?name\\s*[:\\-]\\s*(.+)', ln, re.I)
+        if m:
+            val = m.group(1).strip()
+            if 2 <= len(val) <= 80: return val
+    # Khmer/English CV: first substantial line often name
+    skip = re.compile(r'^(curriculum vitae|resume|cv|cover letter|personal information|contact|phone|email|address|objective|profile)$', re.I)
+    for ln in lines[:25]:
+        if skip.match(ln): continue
+        if re.search(r'@|http|www\\.|\\+?\\d{8,}', ln): continue
+        if re.search(r'gender|date of birth|dob|nationality|marital', ln, re.I): continue
+        if 2 <= len(ln) <= 60 and re.search(r'[A-Za-z\\u1780-\\u17FF]', ln):
+            # likely a name line (letters, maybe khmer)
+            if re.fullmatch(r'[A-Za-z\\u1780-\\u17FF\\s\\.\\-\\']{2,60}', ln):
+                return ln
+    return None
+
+files = []
+for p in folder.iterdir():
+    if p.suffix.lower() not in ('.pdf', '.docx'): continue
+    mtime = __import__('datetime').datetime.fromtimestamp(p.stat().st_mtime)
+    if start <= mtime <= end:
+        files.append(p)
+files.sort(key=lambda x: x.stat().st_mtime)
+
+for p in files:
+    text = extract_text(p)
+    name = find_name(text)
+    gender = find_gender(text)
+    print('---')
+    print('NAME:', name or 'Not found')
+    print('GENDER:', gender or 'Not found')
+    if not name and not gender:
+        preview = ' | '.join([ln.strip() for ln in text.splitlines() if ln.strip()][:8])
+        print('PREVIEW:', preview[:300])
+\""
+started_at: 2026-07-04T06:29:42.530Z
+running_for_ms: 1005006  
+---
+Ignoring wrong pointing object 6 0 (offset 0)
+---
+NAME: DOEK NAVY
+GENDER: Female
+---
+NAME: HOY DVID
+GENDER: Male
+---
+NAME: Not found
+GENDER: Not found
+PREVIEW: 
+---
+NAME: PACH SREYLEAP
+GENDER: Female
+---
+NAME: DY VUTHY
+GENDER: Male
+---
+NAME: THY CHANNT
+GENDER: Female
+---
+NAME: CHON CHIV A
+GENDER: Female
+---
+NAME: LOENG NAVIT
+GENDER: Male
+---
+NAME: THENG LITA
+GENDER: Female
+---
+NAME: HOK BUNHAK
+GENDER: Male
+---
+NAME: SENGHONG CHANRAKSMEY
+GENDER: Not found
+---
+NAME: SEM  SAMBATH
+GENDER: Female
+---
+NAME: NUL MONIROTANAK
+GENDER: Male
+---
+NAME: E x p e r i e n c e
+GENDER: Not found
+---
+NAME: Not found
+GENDER: Not found
+PREVIEW: ​​​ | ​​​​​
+---
+NAME: KHENG YOUSAN
+GENDER: Male
+---
+NAME: NON HORT
+GENDER: Male
+---
+NAME: NOW LENGHOUR
+GENDER: Male
+---
+NAME: PAN KIMSIANG
+GENDER: Female
+---
+NAME: C U I R R I C U L U M  V I T A E
+GENDER: Not found
+---
+NAME: E d u c a t i o n
+GENDER: Not found
+---
+NAME: SOUNG KIMLENG
+GENDER: Not found
+---
+NAME: P e n h
+GENDER: Not found
+---
+NAME: NELMONY SATHYA
+GENDER: Male
+---
+NAME: PEN SOPHEADEWIN
+GENDER: Male
+---
+NAME: Not found
+GENDER: Male
+---
+NAME: CURRICULUM  VITAE  SROEURN  SAKADA
+GENDER: Male
+Ignoring wrong pointing object 8 0 (offset 0)
+Ignoring wrong pointing object 10 0 (offset 0)
+Ignoring wrong pointing object 13 0 (offset 0)

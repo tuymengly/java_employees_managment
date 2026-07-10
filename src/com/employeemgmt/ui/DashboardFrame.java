@@ -1,23 +1,27 @@
 package com.employeemgmt.ui;
 
 import com.employeemgmt.model.User;
+import com.employeemgmt.ui.event.DashboardFrameEvents;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
 
 public class DashboardFrame extends JFrame {
     private final User loggedInUser;
     private final Runnable onLogout;
+    public JButton logoutButton;
     private final CardLayout cardLayout = new CardLayout();
     private final JPanel contentPanel = new JPanel(cardLayout);
     private final DashboardPanel dashboardPanel = new DashboardPanel();
     private final EmployeePanel employeePanel = new EmployeePanel();
-    private JButton dashboardNavButton;
-    private JButton employeesNavButton;
-    private JButton activeNavButton;
+    private final AttendancePanel attendancePanel = new AttendancePanel();
+    private final StaffAttendanceViewPanel staffAttendanceViewPanel = new StaffAttendanceViewPanel();
+    public JButton dashboardNavButton;
+    public JButton employeesNavButton;
+    public JButton attendanceNavButton;
+    public JButton attendanceViewNavButton;
+    public JButton activeNavButton;
 
     public DashboardFrame(User loggedInUser, Runnable onLogout) {
         this.loggedInUser = loggedInUser;
@@ -35,7 +39,12 @@ public class DashboardFrame extends JFrame {
         add(mainPanel);
 
         employeePanel.setOnDataChanged(dashboardPanel::refreshData);
+        DashboardFrameEvents.attach(this);
         showDashboard();
+    }
+
+    public void performLogout() {
+        onLogout.run();
     }
 
     private JPanel createSidebar() {
@@ -62,13 +71,16 @@ public class DashboardFrame extends JFrame {
 
         dashboardNavButton = createNavButton("Dashboard", true);
         employeesNavButton = createNavButton("Employees", false);
-
-        dashboardNavButton.addActionListener(e -> showDashboard());
-        employeesNavButton.addActionListener(e -> showEmployees());
+        attendanceNavButton = createNavButton("Attendance", false);
+        attendanceViewNavButton = createNavButton("Total Attendance", false);
 
         sidebar.add(dashboardNavButton);
         sidebar.add(Box.createVerticalStrut(8));
         sidebar.add(employeesNavButton);
+        sidebar.add(Box.createVerticalStrut(8));
+        sidebar.add(attendanceNavButton);
+        sidebar.add(Box.createVerticalStrut(8));
+        sidebar.add(attendanceViewNavButton);
         sidebar.add(Box.createVerticalGlue());
 
         JLabel userLabel = new JLabel(loggedInUser.getFullName());
@@ -81,7 +93,7 @@ public class DashboardFrame extends JFrame {
         usernameLabel.setForeground(new Color(100, 116, 139));
         usernameLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        JButton logoutButton = new JButton("Logout");
+        logoutButton = new JButton("Logout");
         logoutButton.setFont(new Font("Segoe UI", Font.BOLD, 12));
         logoutButton.setForeground(Color.WHITE);
         logoutButton.setBackground(UITheme.DANGER);
@@ -90,14 +102,6 @@ public class DashboardFrame extends JFrame {
         logoutButton.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
         logoutButton.setAlignmentX(Component.CENTER_ALIGNMENT);
         logoutButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        logoutButton.addActionListener(e -> {
-            int confirm = JOptionPane.showConfirmDialog(this,
-                    "Are you sure you want to logout?",
-                    "Logout", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
-            if (confirm == JOptionPane.YES_OPTION) {
-                onLogout.run();
-            }
-        });
 
         sidebar.add(userLabel);
         sidebar.add(Box.createVerticalStrut(2));
@@ -130,26 +134,10 @@ public class DashboardFrame extends JFrame {
         setNavButtonStyle(btn, active);
         if (active) activeNavButton = btn;
 
-        btn.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseEntered(MouseEvent e) {
-                if (btn != activeNavButton) {
-                    btn.setBackground(UITheme.SIDEBAR_HOVER);
-                }
-            }
-
-            @Override
-            public void mouseExited(MouseEvent e) {
-                if (btn != activeNavButton) {
-                    btn.setBackground(UITheme.SIDEBAR);
-                }
-            }
-        });
-
         return btn;
     }
 
-    private void setNavButtonStyle(JButton btn, boolean active) {
+    public void setNavButtonStyle(JButton btn, boolean active) {
         btn.setBackground(active ? UITheme.PRIMARY : UITheme.SIDEBAR);
         btn.setOpaque(true);
     }
@@ -158,6 +146,8 @@ public class DashboardFrame extends JFrame {
         contentPanel.setBackground(UITheme.BACKGROUND);
         contentPanel.add(dashboardPanel, "dashboard");
         contentPanel.add(employeePanel, "employees");
+        contentPanel.add(attendancePanel, "attendance");
+        contentPanel.add(staffAttendanceViewPanel, "attendanceView");
 
         JPanel wrapper = new JPanel(new BorderLayout());
         wrapper.setBackground(UITheme.BACKGROUND);
@@ -165,16 +155,28 @@ public class DashboardFrame extends JFrame {
         return wrapper;
     }
 
-    private void showDashboard() {
+    public void showDashboard() {
         cardLayout.show(contentPanel, "dashboard");
         dashboardPanel.refreshData();
         updateActiveNav(dashboardNavButton);
     }
 
-    private void showEmployees() {
+    public void showEmployees() {
         cardLayout.show(contentPanel, "employees");
         employeePanel.loadEmployees("");
         updateActiveNav(employeesNavButton);
+    }
+
+    public void showAttendance() {
+        cardLayout.show(contentPanel, "attendance");
+        attendancePanel.loadAttendance();
+        updateActiveNav(attendanceNavButton);
+    }
+
+    public void showAttendanceView() {
+        cardLayout.show(contentPanel, "attendanceView");
+        staffAttendanceViewPanel.loadAttendanceRecords();
+        updateActiveNav(attendanceViewNavButton);
     }
 
     private void updateActiveNav(JButton newActive) {

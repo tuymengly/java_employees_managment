@@ -1,7 +1,9 @@
 package com.employeemgmt.ui;
 
 import com.employeemgmt.database.DatabaseManager;
+import com.employeemgmt.database.EmployeeSearchField;
 import com.employeemgmt.model.Employee;
+import com.employeemgmt.ui.event.EmployeePanelEvents;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -15,13 +17,20 @@ import java.util.Locale;
 
 public class EmployeePanel extends JPanel {
     private final DefaultTableModel tableModel;
-    private final JTable employeeTable;
-    private final JTextField searchField;
+    public final JTable employeeTable;
+    public final JComboBox<String> searchByCombo;
+    public final JTextField searchField;
+    public final JButton searchButton;
+    public final JButton refreshButton;
+    public final JButton viewButton;
+    public final JButton addButton;
+    public final JButton editButton;
+    public final JButton deleteButton;
     private Runnable onDataChanged;
 
     private static final String[] COLUMNS = {
-            "ID", "First Name", "Last Name", "Email",
-            "Department", "Salary", "Hire Date"
+            "ID", "Full Name", "Position", "Email",
+            "Employee Type", "Total Salary", "Hire Date"
     };
 
     public EmployeePanel() {
@@ -36,36 +45,47 @@ public class EmployeePanel extends JPanel {
         JPanel toolbar = new JPanel(new BorderLayout(12, 0));
         toolbar.setBackground(UITheme.BACKGROUND);
 
-        searchField = new JTextField(24);
+        searchByCombo = new JComboBox<>();
+        for (EmployeeSearchField field : EmployeeSearchField.values()) {
+            searchByCombo.addItem(field.getLabel());
+        }
+        searchByCombo.setFont(UITheme.SUBTITLE_FONT);
+        searchByCombo.setPreferredSize(new Dimension(140, 36));
+
+        searchField = new JTextField(16);
         searchField.setFont(UITheme.SUBTITLE_FONT);
         searchField.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(UITheme.BORDER),
                 new EmptyBorder(8, 12, 8, 12)
         ));
+        searchField.setToolTipText("Examples: Name=Dara, ID=3, Gender=Male, Salary=400 or 350-500 or >=400");
 
-        JButton searchBtn = createButton("Search", UITheme.PRIMARY, e -> loadEmployees(searchField.getText().trim()));
-        JButton refreshBtn = createButton("Refresh", UITheme.TEXT_SECONDARY, e -> {
-            searchField.setText("");
-            loadEmployees("");
-        });
-        JButton addBtn = createButton("+ Add Employee", UITheme.SUCCESS, e -> addEmployee());
-        JButton editBtn = createButton("Edit", UITheme.PRIMARY, e -> editEmployee());
-        JButton deleteBtn = createButton("Delete", UITheme.DANGER, e -> deleteEmployee());
+        searchButton = createButton("Search", UITheme.PRIMARY, null);
+        refreshButton = createButton("Refresh", UITheme.TEXT_SECONDARY, null);
+        viewButton = createButton("View Details", UITheme.PRIMARY, null);
+        addButton = createButton("+ Add Employee", UITheme.SUCCESS, null);
+        editButton = createButton("Edit", UITheme.PRIMARY, null);
+        deleteButton = createButton("Delete", UITheme.DANGER, null);
 
-        JPanel searchPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        searchPanel.setBackground(UITheme.BACKGROUND);
-        searchPanel.add(searchField);
-        searchPanel.add(searchBtn);
-        searchPanel.add(refreshBtn);
+        JPanel searchRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        searchRow.setBackground(UITheme.BACKGROUND);
+        searchRow.add(new JLabel("Search by:"));
+        searchRow.add(searchByCombo);
+        searchRow.add(searchField);
+        searchRow.add(searchButton);
+        searchRow.add(refreshButton);
 
-        JPanel actionPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-        actionPanel.setBackground(UITheme.BACKGROUND);
-        actionPanel.add(addBtn);
-        actionPanel.add(editBtn);
-        actionPanel.add(deleteBtn);
+        JPanel actionRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        actionRow.setBackground(UITheme.BACKGROUND);
+        actionRow.add(viewButton);
+        actionRow.add(addButton);
+        actionRow.add(editButton);
+        actionRow.add(deleteButton);
 
-        toolbar.add(searchPanel, BorderLayout.WEST);
-        toolbar.add(actionPanel, BorderLayout.EAST);
+        toolbar.setLayout(new BoxLayout(toolbar, BoxLayout.Y_AXIS));
+        toolbar.add(searchRow);
+        toolbar.add(Box.createVerticalStrut(8));
+        toolbar.add(actionRow);
 
         tableModel = new DefaultTableModel(COLUMNS, 0) {
             @Override
@@ -88,7 +108,8 @@ public class EmployeePanel extends JPanel {
         header.setReorderingAllowed(false);
 
         employeeTable.getColumnModel().getColumn(0).setPreferredWidth(50);
-        employeeTable.getColumnModel().getColumn(5).setPreferredWidth(100);
+        employeeTable.getColumnModel().getColumn(2).setPreferredWidth(120);
+        employeeTable.getColumnModel().getColumn(5).setPreferredWidth(110);
 
         JScrollPane scrollPane = new JScrollPane(employeeTable);
         scrollPane.setBorder(BorderFactory.createLineBorder(UITheme.BORDER));
@@ -102,7 +123,11 @@ public class EmployeePanel extends JPanel {
         add(headerPanel, BorderLayout.NORTH);
         add(scrollPane, BorderLayout.CENTER);
 
-        searchField.addActionListener(e -> loadEmployees(searchField.getText().trim()));
+        EmployeePanelEvents.attach(this);
+    }
+
+    public void revalidatePanel() {
+        UILayout.revalidateTree(this);
     }
 
     public void setOnDataChanged(Runnable callback) {
@@ -112,21 +137,27 @@ public class EmployeePanel extends JPanel {
     public void loadEmployees(String query) {
         try {
             DatabaseManager db = DatabaseManager.getInstance();
+            EmployeeSearchField searchBy = EmployeeSearchField.fromLabel(
+                    (String) searchByCombo.getSelectedItem());
             List<Employee> employees = query.isEmpty()
                     ? db.getAllEmployees()
-                    : db.searchEmployees(query);
+                    : db.searchEmployees(searchBy, query);
 
             tableModel.setRowCount(0);
             NumberFormat currency = NumberFormat.getCurrencyInstance(Locale.US);
 
             for (Employee emp : employees) {
+                String position = emp.getPosition();
+                if (position == null || position.isBlank()) {
+                    position = emp.getDepartment();
+                }
                 tableModel.addRow(new Object[]{
                         emp.getId(),
-                        emp.getFirstName(),
-                        emp.getLastName(),
+                        emp.getFullName(),
+                        position != null ? position : "—",
                         emp.getEmail(),
-                        emp.getDepartment(),
-                        currency.format(emp.getSalary()),
+                        emp.getEmployeeType() != null ? emp.getEmployeeType() : "—",
+                        currency.format(emp.getTotalSalary()),
                         emp.getHireDate()
                 });
             }
@@ -136,7 +167,7 @@ public class EmployeePanel extends JPanel {
         }
     }
 
-    private void addEmployee() {
+    public void addEmployee() {
         Frame parent = (Frame) SwingUtilities.getWindowAncestor(this);
         EmployeeDialog dialog = new EmployeeDialog(parent, "Add New Employee", null);
         dialog.setVisible(true);
@@ -157,7 +188,7 @@ public class EmployeePanel extends JPanel {
         }
     }
 
-    private void editEmployee() {
+    public void editEmployee() {
         int row = employeeTable.getSelectedRow();
         if (row < 0) {
             JOptionPane.showMessageDialog(this, "Please select an employee to edit.", "No Selection", JOptionPane.WARNING_MESSAGE);
@@ -187,14 +218,14 @@ public class EmployeePanel extends JPanel {
         }
     }
 
-    private void deleteEmployee() {
+    public void deleteEmployee() {
         int row = employeeTable.getSelectedRow();
         if (row < 0) {
             JOptionPane.showMessageDialog(this, "Please select an employee to delete.", "No Selection", JOptionPane.WARNING_MESSAGE);
             return;
         }
 
-        String name = tableModel.getValueAt(row, 1) + " " + tableModel.getValueAt(row, 2);
+        String name = String.valueOf(tableModel.getValueAt(row, 1));
         int confirm = JOptionPane.showConfirmDialog(this,
                 "Are you sure you want to delete " + name + "?",
                 "Confirm Delete", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
@@ -213,6 +244,28 @@ public class EmployeePanel extends JPanel {
         }
     }
 
+    public void viewEmployeeDetails() {
+        int row = employeeTable.getSelectedRow();
+        if (row < 0) {
+            JOptionPane.showMessageDialog(this, "Please select an employee to view.", "No Selection", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        int id = (int) tableModel.getValueAt(row, 0);
+        try {
+            Employee employee = DatabaseManager.getInstance().getEmployeeById(id);
+            if (employee == null) {
+                return;
+            }
+            Frame parent = (Frame) SwingUtilities.getWindowAncestor(this);
+            EmployeeDetailDialog dialog = new EmployeeDetailDialog(parent, employee);
+            dialog.setVisible(true);
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(this, "Failed to load employee details: " + e.getMessage(),
+                    "Database Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
     private void notifyDataChanged() {
         if (onDataChanged != null) {
             onDataChanged.run();
@@ -228,7 +281,9 @@ public class EmployeePanel extends JPanel {
         btn.setBorderPainted(false);
         btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         btn.setBorder(new EmptyBorder(8, 16, 8, 16));
-        btn.addActionListener(action);
+        if (action != null) {
+            btn.addActionListener(action);
+        }
         return btn;
     }
 }

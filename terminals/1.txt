@@ -1,0 +1,7 @@
+---
+pid: 16428
+cwd: "E:\employee-management"
+command: "cd \"E:\\employee-management\"; if (-not (Test-Path \"bin\\com\\employeemgmt\\Main.class\")) { .\\compile.bat }; java -cp \"bin;lib\\mysql-connector-j.jar\" com.employeemgmt.Main"
+started_at: 2026-07-03T16:01:30.180Z
+running_for_ms: 1835010  
+---

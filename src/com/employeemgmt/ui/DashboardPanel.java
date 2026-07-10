@@ -44,21 +44,21 @@ public class DashboardPanel extends JPanel {
 
         departmentListPanel.setLayout(new BoxLayout(departmentListPanel, BoxLayout.Y_AXIS));
         departmentListPanel.setBackground(UITheme.CARD);
-        departmentListPanel.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(UITheme.BORDER),
-                new EmptyBorder(16, 20, 16, 20)
-        ));
+        departmentListPanel.setBorder(new EmptyBorder(16, 20, 16, 20));
 
-        JLabel deptTitle = new JLabel("Employees by Department");
-        deptTitle.setFont(new Font("Segoe UI", Font.BOLD, 16));
-        deptTitle.setForeground(UITheme.TEXT_PRIMARY);
-        deptTitle.setBorder(new EmptyBorder(0, 0, 12, 0));
+        JLabel deptTitle = createDepartmentTitle();
         departmentListPanel.add(deptTitle);
+
+        JScrollPane departmentScroll = new JScrollPane(departmentListPanel);
+        departmentScroll.setBorder(BorderFactory.createLineBorder(UITheme.BORDER));
+        departmentScroll.getViewport().setBackground(UITheme.CARD);
+        departmentScroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        departmentScroll.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
 
         JPanel centerPanel = new JPanel(new BorderLayout(0, 20));
         centerPanel.setBackground(UITheme.BACKGROUND);
         centerPanel.add(cardsPanel, BorderLayout.NORTH);
-        centerPanel.add(departmentListPanel, BorderLayout.CENTER);
+        centerPanel.add(departmentScroll, BorderLayout.CENTER);
 
         add(headerPanel, BorderLayout.NORTH);
         add(centerPanel, BorderLayout.CENTER);
@@ -107,15 +107,13 @@ public class DashboardPanel extends JPanel {
             departmentCountLabel.setText(String.valueOf(deptCounts.size()));
 
             departmentListPanel.removeAll();
-            JLabel deptTitle = new JLabel("Employees by Department");
-            deptTitle.setFont(new Font("Segoe UI", Font.BOLD, 16));
-            deptTitle.setForeground(UITheme.TEXT_PRIMARY);
-            deptTitle.setBorder(new EmptyBorder(0, 0, 12, 0));
-            departmentListPanel.add(deptTitle);
+            departmentListPanel.add(createDepartmentTitle());
 
             if (deptCounts.isEmpty()) {
                 JLabel empty = new JLabel("No employees yet.");
+                empty.setFont(UITheme.SUBTITLE_FONT);
                 empty.setForeground(UITheme.TEXT_SECONDARY);
+                UILayout.constrainBoxWidth(empty);
                 departmentListPanel.add(empty);
             } else {
                 for (Map.Entry<String, Integer> entry : deptCounts.entrySet()) {
@@ -123,18 +121,28 @@ public class DashboardPanel extends JPanel {
                 }
             }
 
-            departmentListPanel.revalidate();
-            departmentListPanel.repaint();
+            UILayout.constrainBoxHeight(departmentListPanel);
+            UILayout.revalidateTree(departmentListPanel);
         } catch (SQLException e) {
             JOptionPane.showMessageDialog(this, "Failed to load dashboard data: " + e.getMessage(),
                     "Database Error", JOptionPane.ERROR_MESSAGE);
         }
     }
 
+    private JLabel createDepartmentTitle() {
+        JLabel deptTitle = new JLabel("Employees by Department");
+        deptTitle.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        deptTitle.setForeground(UITheme.TEXT_PRIMARY);
+        deptTitle.setBorder(new EmptyBorder(0, 0, 12, 0));
+        UILayout.constrainBoxWidth(deptTitle);
+        return deptTitle;
+    }
+
     private JPanel createDepartmentRow(String department, int count) {
         JPanel row = new JPanel(new BorderLayout());
         row.setBackground(UITheme.CARD);
         row.setBorder(new EmptyBorder(6, 0, 6, 0));
+        row.setAlignmentX(Component.LEFT_ALIGNMENT);
         row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
 
         JLabel name = new JLabel(department);

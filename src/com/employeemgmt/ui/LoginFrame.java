@@ -8,7 +8,6 @@ import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.awt.geom.RoundRectangle2D;
-import java.net.URL;
 import java.sql.SQLException;
 import java.util.function.Consumer;
 
@@ -101,23 +100,7 @@ public class LoginFrame extends JFrame {
         left.add(Box.createVerticalGlue());
         left.add(version);
 
-        // Right-side image inside brand panel (to mimic background image on left)
-        JPanel imageHolder = new JPanel(new BorderLayout());
-        imageHolder.setOpaque(false);
-        imageHolder.setBorder(new EmptyBorder(0, 12, 0, 0));
-        try {
-            URL url = new URL("https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRpkV9dYcM-UwYRtjdn_J0JAywrXTDeu_jJ07EIDmv1lw&s=10");
-            ImageIcon icon = new ImageIcon(url);
-            Image img = icon.getImage().getScaledInstance(140, 140, Image.SCALE_SMOOTH);
-            JLabel imgLabel = new JLabel(new ImageIcon(img));
-            imgLabel.setHorizontalAlignment(SwingConstants.RIGHT);
-            imageHolder.add(imgLabel, BorderLayout.CENTER);
-        } catch (Exception ignored) {
-            // ignore image load failure
-        }
-
         brand.add(left, BorderLayout.CENTER);
-        brand.add(imageHolder, BorderLayout.EAST);
 
         return brand;
     }

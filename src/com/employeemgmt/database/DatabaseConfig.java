@@ -55,6 +55,13 @@ public class DatabaseConfig {
         return null;
     }
 
+    public String getServerUrl() {
+        return String.format(
+                "jdbc:mysql://%s:%d/?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC",
+                host, port
+        );
+    }
+
     public String getDatabaseUrl() {
         return String.format(
                 "jdbc:mysql://%s:%d/%s?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC",
