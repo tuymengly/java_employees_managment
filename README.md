@@ -141,3 +141,13 @@ This repository is configured for local development and demonstration. Before us
 ## License
 
 No license is currently specified. Contact the repository owner before reusing or distributing this project.
+
+## About This Project
+
+This project was developed as our **university final team project** for the Java Programming course at the **Royal University of Phnom Penh (RUPP)**.
+
+The main purpose of this project was to apply what we learned about **Java programming and Java Swing** by building a desktop-based Employee Management System.
+
+We worked as a team to develop this application, using AI tools to assist us with coding, problem-solving, debugging, and improving the user interface.
+
+Through this project, we gained practical experience in Java development, GUI design, database integration, and teamwork.
